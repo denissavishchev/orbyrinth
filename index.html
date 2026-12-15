@@ -39,6 +39,25 @@ footer{opacity:.79;font-size:13px}
 </main>
 <script>
 const byId = id => document.getElementById(id);
+// One visit per tagged page load and at most one store choice for that visit.
+const source = new URLSearchParams(location.search).get('src');
+let storeRecorded = false;
+function record(event) {
+  if (source !== 'tiktok' && source !== 'instagram') return;
+  if (event !== 'visits') {
+    if (storeRecorded) return;
+    storeRecorded = true;
+  }
+  const url = 'https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app/socialStats/' + source + '/' + event + '.json?print=silent';
+  fetch(url, {
+    method: 'PUT', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
+    body: JSON.stringify({'.sv': {increment: 1}})
+  }).catch(() => {}); // Never block a store redirect on analytics.
+}
+record('visits');
+for (const store of ['ios', 'android']) {
+  byId(store).addEventListener('click', () => record(store));
+}
 const pl = /^pl\b/i.test(navigator.language);
 if (pl) {
   document.documentElement.lang = 'pl';
@@ -65,6 +84,7 @@ if (target && !new URLSearchParams(location.search).has('manual')) {
   stopButton.hidden = false;
   timer = setTimeout(() => {
     cancelRedirect();
+    record(target.id);
     location.replace(target.href);
   }, 2000);
   stopButton.addEventListener('click', cancelRedirect);
