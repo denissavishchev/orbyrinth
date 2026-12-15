@@ -47,7 +47,7 @@ function unavailable(){
 }
 try {
   const [app,dbSDK]=await Promise.all(['app','database'].map(name=>import('https://www.gstatic.com/firebasejs/10.12.2/firebase-'+name+'.js')));
-  const config={"apiKey": "AIzaSyCrVnQhujbFl6HRcK0oaBaCpcGJ-fHxMWc", "appId": "1:298957272684:web:3df62d17f21a73c5bcca49", "databaseURL": "https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app", "projectId": "orbyrinth", "authDomain": "orbyrinth.firebaseapp.com"};
+  const config={"databaseURL": "https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app"};
   const db=dbSDK.getDatabase(app.initializeApp(config));
   dbSDK.onValue(dbSDK.ref(db,'socialStats'),snap=>{
     const data=snap.val()||{};
