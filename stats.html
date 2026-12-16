@@ -25,6 +25,7 @@ tbody tr:last-child>*{border:0}
 svg{width:19px;height:20px;fill:currentColor;vertical-align:-4px;margin-right:7px}
 footer{display:flex;justify-content:space-between;align-items:center;margin:15px 6px;color:#abcbc0;font-size:13px}
 #state{margin:0}
+footer:has(#state:empty),#note:empty{display:none}
 @media(max-width:600px){th,td{padding:20px 6px}th:first-child{padding-left:12px}th:last-child,td:last-child{padding-right:12px}thead{font-size:12px}tbody th{font-size:13px}td{font-size:17px}svg{width:15px;margin-right:4px}thead svg{display:block;margin:0 0 5px auto}thead th{vertical-align:bottom}h1{font-size:25px}img{width:48px}}
 nav,.dates{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
 button,input{font:inherit;font-size:14px;color:inherit;background:#153e35;border:1px solid #ffffff30;border-radius:12px;padding:11px 13px;cursor:pointer}
@@ -56,7 +57,7 @@ footer{flex-wrap:wrap;gap:8px}
 <tr><th scope="row"><svg viewBox="0 0 24 24" fill="none" style="fill:none;stroke:#ff99bd;stroke-width:2.2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.6"/><circle cx="18" cy="6" r=".5"/></svg>Instagram</th><td></td><td></td><td></td></tr>
 </tbody></table>
 </section>
-<p id="note"></p><footer><p id="state" role="status">Łączenie…</p><span>Czas warszawski</span></footer>
+<p id="note"></p><footer><p id="state" role="status">Łączenie…</p></footer>
 </main>
 <script type="module">
 const table=document.querySelector('section'), state=document.querySelector('#state');
@@ -101,8 +102,7 @@ function draw(){
     note.textContent='Brak danych dziennych. Pomiar rozpoczęto 16.12.2026.';
     return;
   }
-  if(mode==='all') note.textContent='Suma obejmuje także dane sprzed uruchomienia kalendarza.';
-  else if(start<=first) note.textContent='Dane dzienne od 16.12.2026. Pierwszy dzień obejmuje tylko czas od włączenia pomiaru.';
+  if(mode!=='all' && start<=first) note.textContent='Dane dzienne od 16.12.2026. Pierwszy dzień obejmuje tylko czas od włączenia pomiaru.';
   if(!data)return;
   const rows=Object.entries(data.days||{}).filter(([d])=>mode==='all'||(+d>=start && +d<=end)).map(([,row])=>row);
   // Old links kept aggregate counts without dates.
@@ -133,7 +133,7 @@ try {
   dbSDK.onValue(dbSDK.ref(db,'socialStats'),snap=>{
     data=snap.val()||{};
     draw();
-    state.textContent='Aktualizacja na żywo';
+    state.textContent='';
   },unavailable);
 } catch { unavailable(); }
 </script>
