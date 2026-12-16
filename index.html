@@ -41,6 +41,10 @@ footer{opacity:.79;font-size:13px}
 const byId = id => document.getElementById(id);
 // One visit per tagged page load and at most one store choice for that visit.
 const source = new URLSearchParams(location.search).get('src');
+const dayMs=86400000;
+function warsawDay(){
+  return Date.parse(new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'}))/dayMs;
+}
 let storeRecorded = false;
 function record(event) {
   if (source !== 'tiktok' && source !== 'instagram') return;
@@ -48,7 +52,9 @@ function record(event) {
     if (storeRecorded) return;
     storeRecorded = true;
   }
-  const url = 'https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app/socialStats/' + source + '/' + event + '.json?print=silent';
+  const day = warsawDay();
+  const bucket = Number.isInteger(day) ? 'days/' + day + '/' : '';
+  const url = 'https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app/socialStats/' + bucket + source + '/' + event + '.json?print=silent';
   fetch(url, {
     method: 'PUT', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
     body: JSON.stringify({'.sv': {increment: 1}})
