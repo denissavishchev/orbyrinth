@@ -47,7 +47,7 @@ function warsawDay(){
 }
 let storeRecorded = false;
 function record(event) {
-  if (source !== 'tiktok' && source !== 'instagram') return;
+  if (!['tiktok', 'instagram', 'youtube'].includes(source)) return;
   if (event !== 'visits') {
     if (storeRecorded) return;
     storeRecorded = true;
