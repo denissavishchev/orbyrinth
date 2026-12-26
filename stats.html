@@ -146,9 +146,10 @@ el('resetForm').onsubmit=async e=>{
   el('confirm').disabled=true;
   el('err').textContent='';
   try{
+    const key=el('key').value.trim(), nonce=crypto.randomUUID();
     const response=await fetch('https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app/daniel.json?print=silent',{
       method:'PUT',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
-      body:JSON.stringify({key:el('key').value.trim(),public:{since:{'.sv':'timestamp'}}})
+      body:JSON.stringify({key,nonce,proof:key+':'+nonce,public:{since:{'.sv':'timestamp'}}})
     });
     if(!response.ok)throw Error(response.status===401||response.status===403?'Nieprawidłowy klucz resetu.':'Reset nie powiódł się.');
     el('ask').close();
