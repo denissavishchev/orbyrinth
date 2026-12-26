@@ -85,14 +85,13 @@ dialog .actions{margin-top:16px}
 <span>Android<strong id="play">–</strong></span>
 <span>Łącznie<strong id="both">–</strong></span>
 </div>
-<p>Przejścia do sklepów. Sklepy nie potwierdzają tutaj instalacji.</p>
+<p>Przejścia do sklepów · kliknięcia i automatyczne przekierowania z telefonu. Jedno przejście na otwarcie strony.</p>
 <div class="actions"><small id="visits"></small><button id="reset" disabled>Resetuj Daniel</button></div>
 <p id="feedback" role="status"></p>
 </section>
 <dialog id="ask" aria-labelledby="question">
 <form id="resetForm"><h2 id="question">Wyzerować statystyki Daniela?</h2>
-<p>Usuniesz wszystkie dni Daniela i rozpoczniesz nowy pomiar. Statystyki TikToka, Instagrama i YouTube pozostaną bez zmian.</p>
-<label>Klucz resetu Daniela<input id="key" type="password" autocomplete="current-password" required></label>
+<p>Rozpoczniesz nowy pomiar. Dotychczasowe wyniki Daniela znikną z panelu. Statystyki TikToka, Instagrama i YouTube pozostaną bez zmian.</p>
 <p id="err" role="alert"></p>
 <div class="actions"><button type="button" id="cancel">Anuluj</button><button id="confirm">Tak, wyzeruj</button></div>
 </form></dialog>
@@ -146,12 +145,11 @@ el('resetForm').onsubmit=async e=>{
   el('confirm').disabled=true;
   el('err').textContent='';
   try{
-    const key=el('key').value.trim(), nonce=crypto.randomUUID();
-    const response=await fetch('https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app/daniel.json?print=silent',{
+    const response=await fetch('https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app/daniel/public/since.json?print=silent',{
       method:'PUT',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
-      body:JSON.stringify({key,nonce,proof:key+':'+nonce,public:{since:{'.sv':'timestamp'}}})
+      body:JSON.stringify({'.sv':'timestamp'})
     });
-    if(!response.ok)throw Error(response.status===401||response.status===403?'Nieprawidłowy klucz resetu.':'Reset nie powiódł się.');
+    if(!response.ok)throw Error('Nie udało się rozpocząć pomiaru. Między resetami musi upłynąć minuta.');
     el('ask').close();
     el('feedback').textContent='Rozpoczęto nowy pomiar Daniela.';
   }catch(e){el('err').textContent=e.message}
@@ -211,7 +209,22 @@ try {
   const [app,dbSDK]=await Promise.all(['app','database'].map(name=>import('https://www.gstatic.com/firebasejs/10.12.2/firebase-'+name+'.js')));
   const config={"databaseURL": "https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app"};
   const db=dbSDK.getDatabase(app.initializeApp(config));
-  dbSDK.onValue(dbSDK.ref(db,'daniel/public'),snap=>{daniel=snap.val();draw()},()=>{daniel=null;draw()});
+  let detach;
+  const failed=()=>{daniel=null;draw()};
+  dbSDK.onValue(dbSDK.ref(db,'daniel/public'),snap=>{
+    detach?.();
+    const meta=snap.val();
+    if(!Number.isSafeInteger(meta?.since))return failed();
+    daniel=null;draw();
+    detach=dbSDK.onValue(dbSDK.ref(db,'daniel/runs/'+meta.since+'/days'),snapshot=>{
+      const days={...snapshot.val()};
+      if(meta.since===1798286956423)for(const [date,events] of Object.entries(meta.days||{})){
+        const row=days[date]={...days[date]};
+        for(const [name,value] of Object.entries(events))row[name]=(row[name]||0)+value;
+      }
+      daniel={...meta,days};draw();
+    },failed);
+  },failed);
   dbSDK.onValue(dbSDK.ref(db,'socialStats'),snap=>{
     data=snap.val()||{};
     draw();

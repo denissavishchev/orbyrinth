@@ -46,7 +46,10 @@ function warsawDay(){
   return Date.parse(new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'}))/dayMs;
 }
 let storeRecorded = false;
-function record(event) {
+const root = 'https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app/';
+const activeRun = source==='daniel' ? fetch(root+'daniel/public/since.json',{cache:'no-store',keepalive:true})
+  .then(r=>r.ok?r.json():null).catch(()=>null) : null;
+async function record(event) {
   if (!['tiktok', 'instagram', 'youtube', 'daniel'].includes(source)) return;
   if (event !== 'visits') {
     if (storeRecorded) return;
@@ -54,8 +57,9 @@ function record(event) {
   }
   const day = warsawDay();
   const bucket = Number.isInteger(day) ? 'days/' + day + '/' : '';
-  const root = 'https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app/';
-  const path = source === 'daniel' ? 'daniel/public/' + bucket : 'socialStats/' + bucket + source + '/';
+  const since=source==='daniel'?await activeRun:null;
+  if(source==='daniel'&&!Number.isSafeInteger(since))return;
+  const path = source === 'daniel' ? 'daniel/runs/'+since+'/' + bucket : 'socialStats/' + bucket + source + '/';
   const url = root + path + event + '.json?print=silent';
   fetch(url, {
     method: 'PUT', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
@@ -64,7 +68,14 @@ function record(event) {
 }
 record('visits');
 for (const store of ['ios', 'android']) {
-  byId(store).addEventListener('click', () => record(store));
+  byId(store).addEventListener('click', event => {
+    const sent=record(store);
+    if(!activeRun || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+    event.preventDefault();
+    // Give the session lookup time to finish before leaving the page.
+    Promise.race([sent,new Promise(resolve=>setTimeout(resolve,700))])
+      .finally(()=>location.assign(byId(store).href));
+  });
 }
 const pl = /^pl\b/i.test(navigator.language);
 if (pl) {
