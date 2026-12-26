@@ -49,22 +49,42 @@ let storeRecorded = false;
 const root = 'https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app/';
 const activeRun = source==='daniel' ? fetch(root+'daniel/public/since.json',{cache:'no-store',keepalive:true})
   .then(r=>r.ok?r.json():null).catch(()=>null) : null;
+// One flag across stores, tabs and counter resets. No browser ID leaves the device.
+function countFirstStore(store) {
+  const key='orbyrinth.daniel.firstStore';
+  function claim(){
+    try{
+      if(localStorage.getItem(key)!==null)return;
+      localStorage.setItem(key,store);
+    }catch{return} // Blocked storage cannot reliably identify repeat visits.
+    fetch(root+'daniel/unique/'+store+'.json?print=silent',{
+      method:'PUT',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer',
+      body:JSON.stringify({'.sv':{increment:1}})
+    }).then(response=>{
+      if(!response.ok && localStorage.getItem(key)===store)localStorage.removeItem(key);
+    }).catch(()=>{}); // A lost acknowledgement may still mean a successful write.
+  }
+  if(navigator.locks)return navigator.locks.request(key,claim).catch(claim);
+  claim();
+}
 async function record(event) {
   if (!['tiktok', 'instagram', 'youtube', 'daniel'].includes(source)) return;
   if (event !== 'visits') {
     if (storeRecorded) return;
     storeRecorded = true;
   }
+  const firstStore=source==='daniel' && event!=='visits' ? countFirstStore(event) : null;
   const day = warsawDay();
   const bucket = Number.isInteger(day) ? 'days/' + day + '/' : '';
   const since=source==='daniel'?await activeRun:null;
-  if(source==='daniel'&&!Number.isSafeInteger(since))return;
+  if(source==='daniel'&&!Number.isSafeInteger(since))return firstStore;
   const path = source === 'daniel' ? 'daniel/runs/'+since+'/' + bucket : 'socialStats/' + bucket + source + '/';
   const url = root + path + event + '.json?print=silent';
   fetch(url, {
     method: 'PUT', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
     body: JSON.stringify({'.sv': {increment: 1}})
   }).catch(() => {}); // Never block a store redirect on analytics.
+  return firstStore;
 }
 record('visits');
 for (const store of ['ios', 'android']) {
@@ -103,8 +123,10 @@ if (target && !new URLSearchParams(location.search).has('manual')) {
   stopButton.hidden = false;
   timer = setTimeout(() => {
     cancelRedirect();
-    record(target.id);
-    location.replace(target.href);
+    const sent=record(target.id);
+    if(!activeRun){location.replace(target.href);return}
+    Promise.race([sent,new Promise(resolve=>setTimeout(resolve,300))])
+      .finally(()=>location.replace(target.href));
   }, 2000);
   stopButton.addEventListener('click', cancelRedirect);
   document.querySelectorAll('a').forEach(a => a.addEventListener('click', cancelRedirect));

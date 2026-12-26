@@ -79,6 +79,14 @@ dialog .actions{margin-top:16px}
 <p id="note"></p><footer><p id="state" role="status">Łączenie…</p></footer>
 <section id="daniel">
 <div class="top"><h2>Daniel</h2><a href="daniel.html">Pokaż QR</a></div>
+<h3>Unikalne przeglądarki · cały okres</h3>
+<div class="totals" aria-live="polite">
+<span>iOS<strong id="uniqueIos">–</strong></span>
+<span>Android<strong id="uniqueAndroid">–</strong></span>
+<span>Łącznie<strong id="uniqueTotal">–</strong></span>
+</div>
+<p>Liczymy pierwsze przejście do sklepu w danej przeglądarce od uruchomienia licznika. Reset i filtr dat nie zmieniają tego wyniku.</p>
+<h3>Wszystkie przejścia</h3>
 <p id="span">Łączenie…</p>
 <div class="totals" aria-live="polite">
 <span>iOS<strong id="apple">–</strong></span>
@@ -91,7 +99,7 @@ dialog .actions{margin-top:16px}
 </section>
 <dialog id="ask" aria-labelledby="question">
 <form id="resetForm"><h2 id="question">Wyzerować statystyki Daniela?</h2>
-<p>Rozpoczniesz nowy pomiar. Dotychczasowe wyniki Daniela znikną z panelu. Statystyki TikToka, Instagrama i YouTube pozostaną bez zmian.</p>
+<p>Rozpoczniesz nowy pomiar. Wyzerujesz wejścia i przejścia Daniela. Licznik unikalnych przeglądarek pozostanie bez zmian. Statystyki TikToka, Instagrama i YouTube pozostaną bez zmian.</p>
 <p id="err" role="alert"></p>
 <div class="actions"><button type="button" id="cancel">Anuluj</button><button id="confirm">Tak, wyzeruj</button></div>
 </form></dialog>
@@ -209,6 +217,11 @@ try {
   const [app,dbSDK]=await Promise.all(['app','database'].map(name=>import('https://www.gstatic.com/firebasejs/10.12.2/firebase-'+name+'.js')));
   const config={"databaseURL": "https://orbyrinth-default-rtdb.europe-west1.firebasedatabase.app"};
   const db=dbSDK.getDatabase(app.initializeApp(config));
+  const uniqueFields=['uniqueIos','uniqueAndroid','uniqueTotal'];
+  dbSDK.onValue(dbSDK.ref(db,'daniel/unique'),snapshot=>{
+    const {ios=0,android=0}=snapshot.val()||{};
+    uniqueFields.forEach((id,i)=>el(id).textContent=[ios,android,ios+android][i].toLocaleString('pl-PL'));
+  },()=>uniqueFields.forEach(id=>el(id).textContent='–'));
   let detach;
   const failed=()=>{daniel=null;draw()};
   dbSDK.onValue(dbSDK.ref(db,'daniel/public'),snap=>{
