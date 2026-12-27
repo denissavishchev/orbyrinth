@@ -33,6 +33,10 @@ details{margin:15px auto 0}summary{list-style:none}summary::-webkit-details-mark
 details p{font-size:15px;margin:0 auto 10px}
 input{width:100%;background:#fff;border:1px solid var(--ink);padding:10px;font:16px system-ui;border-radius:8px;color:var(--ink)}
 button{border:none;background:none;min-height:44px}
+#status{font-size:14px;font-weight:650}
+#cancel{margin-left:10px}
+#status:not([hidden]){display:inline-block;margin-top:12px}
+#cancel:not([hidden])+details{margin-top:0}
 footer{margin-top:7px;letter-spacing:2px;text-transform:uppercase;font-size:11px;font-weight:800}
 @media(max-height:700px){figure{width:135px}h1{font-size:52px;margin:12px auto 0}p{margin:9px auto 15px}details{margin-top:9px}}
 /* Bangers-Regular.ttf
@@ -140,31 +144,84 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <p>Kids earn rewards for chores and save up for things they love.</p>
 <nav aria-label="Download Family Pact">
 <a id="android" href="https://play.google.com/store/apps/details?id=com.devislaboratory.for_children"><span><small>Get it on</small><strong>Google Play</strong></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 20 4M5 4H20V19"/></svg></a>
-<a href="https://apps.apple.com/pl/app/family-pact/id6802198939"><span><small>Download on the</small><strong>App Store</strong></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 20 4M5 4H20V19"/></svg></a>
+<a id="ios" href="https://apps.apple.com/pl/app/family-pact/id6802198939"><span><small>Download on the</small><strong>App Store</strong></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 20 4M5 4H20V19"/></svg></a>
 </nav>
+<span id="status" role="status" hidden></span>
+<button id="cancel" type="button" hidden>Choose manually</button>
 <details>
-<summary>Google Play won’t open?</summary>
-<p>Copy this link and paste it into Chrome on your Android phone.</p>
+<summary id="helpTitle">Google Play won’t open?</summary>
+<p id="helpText">Copy this link and paste it into Chrome on your Android phone.</p>
 <input aria-label="Google Play link" id="link" readonly value="https://play.google.com/store/apps/details?id=com.devislaboratory.for_children">
 <button type="button" id="copy" aria-live="polite" hidden>Copy Google Play link</button>
 </details>
 <footer>Family Pact Club</footer>
 </main>
 <script>
+const android = document.getElementById('android')
+const ios = document.getElementById('ios')
+const ua = navigator.userAgent
+const isAndroid = /Android/i.test(ua)
+const isApple = !isAndroid && (/iPhone|iPad|iPod/i.test(ua) ||
+  ((navigator.platform === 'MacIntel' || /Macintosh/i.test(ua)) && navigator.maxTouchPoints > 1))
+const store = isAndroid ? android : isApple ? ios : null
+const preview = /bot|crawler|spider|facebookexternalhit|meta-external|preview|headless|WhatsApp/i.test(ua)
 const field = document.getElementById('link')
 const copy = document.getElementById('copy')
+const help = document.getElementById('helpTitle')
+if (isApple) {
+  ios.parentElement.prepend(ios)
+  help.textContent = 'App Store won’t open?'
+  document.getElementById('helpText').textContent = 'Copy this link and paste it into Safari.'
+  field.value = ios.href
+  field.setAttribute('aria-label', 'App Store link')
+  copy.textContent = 'Copy App Store link'
+}
 copy.hidden = false
 field.addEventListener('focus', () => field.select())
 copy.addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(field.value)
-    copy.textContent = 'Copied! Paste in Chrome.'
+    copy.textContent = isApple ? 'Copied! Paste in Safari.' : 'Copied! Paste in Chrome.'
   } catch {
     field.focus()
     field.select()
     copy.textContent = 'Press and hold the link, then tap Copy.'
   }
 })
+
+// Keep both links usable when an in-app browser blocks navigation or the user returns.
+const manual = new URLSearchParams(location.search).get('manual') === '1' || location.hash === '#manual'
+const returning = performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward'
+if (store && !preview && !manual && !returning && !history.state?.familyPactOpened) {
+  const notice = document.getElementById('status')
+  const cancel = document.getElementById('cancel')
+  let pending = true
+  let timer
+  function stop() {
+    if (!pending) return
+    pending = false
+    clearTimeout(timer)
+    notice.hidden = cancel.hidden = true
+    try {
+      history.replaceState({ ...history.state, familyPactOpened: true }, '')
+    } catch { /* The navigation type also guards against a loop on Back. */ }
+  }
+  function schedule() {
+    clearTimeout(timer)
+    if (!pending || document.hidden) return
+    notice.textContent = isApple ? 'Opening the App Store…' : 'Opening Google Play…'
+    notice.hidden = cancel.hidden = false
+    timer = setTimeout(() => {
+      if (!pending || document.hidden) return
+      stop()
+      try { window.location.assign(store.href) } catch { /* Manual links stay available. */ }
+    }, 1500)
+  }
+  for (const control of [cancel, android, ios, help]) control.addEventListener('click', stop)
+  window.addEventListener('pagehide', stop)
+  document.addEventListener('visibilitychange', schedule)
+  schedule()
+}
 </script>
 </body>
 </html>
