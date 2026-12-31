@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "releases": [
+    {
+      "version": "0.9.19",
+      "android_build": 69,
+      "date": "2026-12-31",
+      "kind": "major",
+      "art": "ship",
+      "notes": {
+        "pl": [
+          "Zaznacz obszar poszukiwań na mapie.",
+          "Sprawdź wskazówki w dzienniku KITEŻ.",
+          "Przywróć zakup w ustawieniach."
+        ],
+        "en": [
+          "Mark a search area on the map.",
+          "Find clues in the Kitezh Journal.",
+          "Restore your purchase in Settings."
+        ],
+        "ru": [
+          "Отметь зону поиска на карте.",
+          "Найди подсказки в дневнике «Китежа».",
+          "Восстанови покупку в настройках."
+        ],
+        "de": [
+          "Markiere das Suchgebiet auf der Karte.",
+          "Lies die Tipps im Kitesch-Logbuch.",
+          "Stelle deinen Kauf wieder her."
+        ],
+        "es": [
+          "Marca la zona de búsqueda en el mapa.",
+          "Busca pistas en el diario de Kitezh.",
+          "Restaura tu compra en Ajustes."
+        ],
+        "fr": [
+          "Marque la zone de recherche.",
+          "Lis les indices du journal de Kitezh.",
+          "Restaure ton achat dans les réglages."
+        ],
+        "tr": [
+          "Haritada arama alanını işaretle.",
+          "Kitej Günlüğü’ndeki ipuçlarına bak.",
+          "Ayarlar’dan satın alımı geri yükle."
+        ],
+        "uk": [
+          "Познач зону пошуку на карті.",
+          "Знайди підказки в журналі «Кітежа».",
+          "Віднови покупку в налаштуваннях."
+        ],
+        "be": [
+          "Адзнач зону пошуку на карце.",
+          "Знайдзі падказкі ў журнале «Кіцежа».",
+          "Аднаві пакупку ў наладах."
+        ]
+      }
+    }
+  ]
+}
